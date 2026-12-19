@@ -152,12 +152,20 @@ function TreeCanvas({ svgRef, background, tree, topper, effects, ornaments, sele
     return () => { active = false; };
   }, [tree, topper, effects, imageSizes, onImageError]);
 
-  const layerBounds = (item) => {
+  const layerBounds = (item, alignWithTree = false) => {
     const size = imageSizes[item.id];
     if (!size?.width || !size?.height) return { x: 75, y: 80, width: 750, height: 855 };
+
+    // 트리와 같은 기준점에 레이어를 겹쳐요.
+    // 투명 여백이 포함된 전체 캔버스형 장식도 화면 중앙에 따로 정렬하지 않아야
+    // 트리 꼭대기에서 별이 떨어져 보이거나 장식 위치가 어긋나지 않아요.
+    const treeSize = tree ? imageSizes[tree.id] : null;
+    const treeOffsetX = treeSize?.width ? (900 - treeSize.width) / 2 : 0;
+    const treeOffsetY = treeSize?.height ? (1000 - treeSize.height) / 2 : 0;
+
     return {
-      x: (900 - size.width) / 2,
-      y: (1000 - size.height) / 2,
+      x: alignWithTree ? treeOffsetX : (900 - size.width) / 2,
+      y: alignWithTree ? treeOffsetY : (1000 - size.height) / 2,
       width: size.width,
       height: size.height,
     };
@@ -187,10 +195,10 @@ function TreeCanvas({ svgRef, background, tree, topper, effects, ornaments, sele
         <image href={tree.url} {...layerBounds(tree)} preserveAspectRatio="none" onError={() => onImageError(tree)} />
       ) : null}
       {effects.map((item) => (
-        <image key={item.id} href={item.url} {...layerBounds(item)} preserveAspectRatio="none" pointerEvents="none" onError={() => onImageError(item)} />
+        <image key={item.id} href={item.url} {...layerBounds(item, true)} preserveAspectRatio="none" pointerEvents="none" onError={() => onImageError(item)} />
       ))}
       {tree && topper ? (
-        <image href={topper.url} {...layerBounds(topper)} preserveAspectRatio="none" pointerEvents="none" onError={() => onImageError(topper)} />
+        <image href={topper.url} {...layerBounds(topper, true)} preserveAspectRatio="none" pointerEvents="none" onError={() => onImageError(topper)} />
       ) : null}
       {ornaments.map((item) => (
         <g
