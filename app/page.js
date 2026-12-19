@@ -151,11 +151,11 @@ function TreeCanvas({ svgRef, background, tree, topper, effects, ornaments, sele
         >
           <image
             href={item.url}
-            x={-item.size / 2}
-            y={-item.size / 2}
-            width={item.size}
-            height={item.size}
-            preserveAspectRatio="xMidYMid meet"
+            x={-item.width / 2}
+            y={-item.height / 2}
+            width={item.width}
+            height={item.height}
+            preserveAspectRatio="none"
             onError={() => onImageError(item)}
           />
           {selectedId === item.id ? (
@@ -249,16 +249,28 @@ export default function Home() {
     const angle = index * 2.399963;
     const radius = 75 + (index % 4) * 30;
     const id = "ornament-" + Date.now() + "-" + serialRef.current++;
-    setOrnaments((current) => current.concat({
-      id,
-      assetId: asset.id,
-      url: asset.url,
-      name: asset.name,
-      x: Math.max(120, Math.min(780, 450 + Math.cos(angle) * radius)),
-      y: 275 + (index % 7) * 83 + Math.sin(angle) * 25,
-      size: 108,
-    }));
-    setSelectedId(id);
+    const image = new window.Image();
+    image.onload = () => {
+      const width = image.naturalWidth;
+      const height = image.naturalHeight;
+      if (!width || !height) return;
+      setOrnaments((current) => current.concat({
+        id,
+        assetId: asset.id,
+        url: asset.url,
+        name: asset.name,
+        x: Math.max(width / 2, Math.min(900 - width / 2, 450 + Math.cos(angle) * radius)),
+        y: 275 + (index % 7) * 83 + Math.sin(angle) * 25,
+        width,
+        height,
+      }));
+      setSelectedId(id);
+    };
+    image.onerror = () => {
+      handleAssetImageError(asset);
+      setMessage("오너먼트 원본 크기를 읽지 못했어요. 이미지를 다시 확인해 주세요.");
+    };
+    image.src = asset.url;
   };
 
   const getPoint = (event, rect = svgRef.current.getBoundingClientRect()) => ({
