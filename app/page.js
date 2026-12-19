@@ -113,6 +113,36 @@ async function createPngBlob(svgElement) {
 }
 
 function TreeCanvas({ svgRef, background, tree, topper, effects, ornaments, selectedId, onImageError, onPointerDown, onPointerMove, onPointerUp }) {
+  const [imageSizes, setImageSizes] = useState({});
+  useEffect(() => {
+    let active = true;
+    const layers = [tree, topper, ...effects].filter(Boolean);
+    layers.forEach((item) => {
+      if (imageSizes[item.id]) return;
+      const image = new window.Image();
+      image.onload = () => {
+        if (!active) return;
+        setImageSizes((current) => current[item.id]
+          ? current
+          : { ...current, [item.id]: { width: image.naturalWidth, height: image.naturalHeight } });
+      };
+      image.onerror = () => onImageError(item);
+      image.src = item.url;
+    });
+    return () => { active = false; };
+  }, [tree, topper, effects, imageSizes, onImageError]);
+
+  const layerBounds = (item) => {
+    const size = imageSizes[item.id];
+    if (!size?.width || !size?.height) return { x: 75, y: 80, width: 750, height: 855 };
+    return {
+      x: (900 - size.width) / 2,
+      y: (1000 - size.height) / 2,
+      width: size.width,
+      height: size.height,
+    };
+  };
+
   return (
     <svg
       ref={svgRef}
@@ -134,13 +164,13 @@ function TreeCanvas({ svgRef, background, tree, topper, effects, ornaments, sele
         </g>
       )}
       {tree ? (
-        <image href={tree.url} x="75" y="80" width="750" height="855" preserveAspectRatio="xMidYMid meet" onError={() => onImageError(tree)} />
+        <image href={tree.url} {...layerBounds(tree)} preserveAspectRatio="none" onError={() => onImageError(tree)} />
       ) : null}
       {effects.map((item) => (
-        <image key={item.id} href={item.url} x="75" y="80" width="750" height="855" preserveAspectRatio="xMidYMid meet" pointerEvents="none" onError={() => onImageError(item)} />
+        <image key={item.id} href={item.url} {...layerBounds(item)} preserveAspectRatio="none" pointerEvents="none" onError={() => onImageError(item)} />
       ))}
       {tree && topper ? (
-        <image href={topper.url} x="75" y="80" width="750" height="855" preserveAspectRatio="xMidYMid meet" pointerEvents="none" onError={() => onImageError(topper)} />
+        <image href={topper.url} {...layerBounds(topper)} preserveAspectRatio="none" pointerEvents="none" onError={() => onImageError(topper)} />
       ) : null}
       {ornaments.map((item) => (
         <g
