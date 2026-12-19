@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 const GROUPS = [
   { id: "tree", title: "트리 이미지", description: "관리자가 등록한 트리 중 하나를 선택해요." },
-  { id: "topper", title: "트리 꼭대기 장식", description: "나무 맨 위에 고정해서 붙이는 장식이에요." },
+  { id: "topper", title: "트리 장식 레이어", description: "투명 PNG의 원래 위치와 크기 그대로 트리 위에 겹쳐요." },
   { id: "background", title: "배경 이미지", description: "트리 뒤에 깔릴 배경을 선택해요." },
   { id: "ornament", title: "오너먼트", description: "이미지를 누르면 트리에 장식이 추가돼요." },
   { id: "effect", title: "반짝임 이미지", description: "트리에 고정해서 적용하는 반짝임이에요." },
@@ -140,7 +140,7 @@ function TreeCanvas({ svgRef, background, tree, topper, effects, ornaments, sele
         <image key={item.id} href={item.url} x="75" y="80" width="750" height="855" preserveAspectRatio="xMidYMid meet" pointerEvents="none" onError={() => onImageError(item)} />
       ))}
       {tree && topper ? (
-        <image href={topper.url} x="365" y="20" width="170" height="170" preserveAspectRatio="xMidYMid meet" pointerEvents="none" onError={() => onImageError(topper)} />
+        <image href={topper.url} x="75" y="80" width="750" height="855" preserveAspectRatio="xMidYMid meet" pointerEvents="none" onError={() => onImageError(topper)} />
       ) : null}
       {ornaments.map((item) => (
         <g
@@ -451,7 +451,7 @@ export default function Home() {
 
           <section className="tool-section">
             <div className="tool-title-row"><h3><span className="tool-number">02</span> 트리 꼭대기 장식</h3><span className="tool-caption">TOPPER PNG</span></div>
-            <p className="tool-description">트리 맨 위에 고정해서 붙일 장식을 선택해요.</p>
+            <p className="tool-description">투명 PNG의 원래 위치 그대로 트리 위에 레이어처럼 겹쳐요.</p>
             {toppers.length ? (
               <>
                 <div className="topper-picker-grid">
