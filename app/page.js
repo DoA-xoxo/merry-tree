@@ -10,7 +10,7 @@ const GROUPS = [
   { id: "effect", title: "반짝임 이미지", description: "트리에 고정해서 적용하는 반짝임이에요." },
 ];
 
-async function createPngBlob(svgElement) {
+async function createPngBlob(svgElement, backgroundUrl) {
   const imageNodes = Array.from(svgElement.querySelectorAll("image"));
   const bitmapCache = new Map();
   const canvas = document.createElement("canvas");
@@ -61,13 +61,33 @@ async function createPngBlob(svgElement) {
     context.drawImage(bitmap, drawX * 2, drawY * 2, drawWidth * 2, drawHeight * 2);
   };
 
-  // 배경은 SVG와 동일하게 기본 바탕색을 먼저 그려요.
+  // 기본 바탕을 먼저 그리고, 선택한 배경 사진은 SVG 추출과 별도로 직접 읽어 그려요.
   context.fillStyle = "#f5f0e7";
   context.fillRect(0, 0, canvas.width, canvas.height);
 
   try {
-    // 이미지들을 병렬로 읽되, 실제 캔버스에는 SVG의 앞뒤 순서대로 그려요.
-    const loaded = await Promise.all(imageNodes.map(async (node) => {
+    if (backgroundUrl) {
+      const backgroundImage = new window.Image();
+      backgroundImage.src = new URL(backgroundUrl, window.location.href).href;
+      if (typeof backgroundImage.decode === "function") {
+        await backgroundImage.decode();
+      } else {
+        await new Promise((resolve, reject) => {
+          backgroundImage.onload = resolve;
+          backgroundImage.onerror = () => reject(new Error("배경 사진을 PNG에 넣지 못했어요. 배경 이미지를 다시 선택해 주세요."));
+        });
+      }
+      const scale = Math.max(canvas.width / backgroundImage.naturalWidth, canvas.height / backgroundImage.naturalHeight);
+      const drawWidth = backgroundImage.naturalWidth * scale;
+      const drawHeight = backgroundImage.naturalHeight * scale;
+      context.drawImage(backgroundImage, (canvas.width - drawWidth) / 2, (canvas.height - drawHeight) / 2, drawWidth, drawHeight);
+    }
+
+    // 배경은 위에서 직접 그렸으므로 나머지 SVG 이미지 레이어만 기존 순서대로 합성해요.
+    const loaded = await Promise.all(imageNodes.filter((node) => {
+      const href = node.getAttribute("href") || node.getAttributeNS("http://www.w3.org/1999/xlink", "href");
+      return !backgroundUrl || href !== backgroundUrl;
+    }).map(async (node) => {
       const href = node.getAttribute("href") || node.getAttributeNS("http://www.w3.org/1999/xlink", "href");
       if (!href) return null;
       const bitmap = await loadBitmap(href);
@@ -376,7 +396,7 @@ export default function Home() {
     setBusy(true);
     setMessage("고화질 PNG를 만들고 있어요.");
     try {
-      const blob = await createPngBlob(svgRef.current);
+      const blob = await createPngBlob(svgRef.current, selectedBackground?.url);
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
@@ -399,7 +419,7 @@ export default function Home() {
     if (busy) return;
     setBusy(true);
     try {
-      const blob = await createPngBlob(svgRef.current);
+      const blob = await createPngBlob(svgRef.current, selectedBackground?.url);
       const file = new File([blob], "merry-tree-studio.png", { type: "image/png" });
       if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({ files: [file], title: "MERRY TREE-MAS", text: "내가 꾸민 크리스마스 트리!" });
